@@ -1,13 +1,7 @@
 #include "window.h"
 
 #include <QLabel>
-
-constexpr std::array<GLfloat, 21u> vertices = {
-    0.0f, 0.5f, 1.f,  0.f,  0.f,   0.5f, 1.0f, -0.5f, -0.5f, 0.f,  1.f,
-    0.f,  0.0f, 0.0f, 0.5f, -0.5f, 0.f,  0.f,  1.f,   1.0f,  0.0f,
-};
-
-constexpr std::array<GLuint, 3u> indices = {0, 1, 2};
+#include <iostream>
 
 Window::Window()
 {
@@ -27,7 +21,6 @@ Window::Window()
 
 Window::~Window()
 {
-    texture_.reset();
     program_.reset();
 }
 
@@ -42,57 +35,31 @@ void Window::onInit()
     }
     program_->bind();
 
-    // Configure textures
-    texture_ = std::make_unique<QOpenGLTexture>(QImage(":/textures/cat.jpg"));
-    texture_->setMinMagFilters(QOpenGLTexture::Linear, QOpenGLTexture::Linear);
-    texture_->setWrapMode(QOpenGLTexture::WrapMode::Repeat);
-    program_->setUniformValue("tex_2d", 0);
+    // models/christmas_village.glb
+    // models/coliseum.glb
+    // models/portal_gun.glb
+
+    gltfmodel_ = std::make_unique<GltfModel>();
+    GltfLoader loader = GltfLoader();
+    int result = loader.loadModel(*gltfmodel_, ":/models/portal_gun.glb");
+    if (result != 0) {
+        qDebug() << "Ошибка загрузки модели";
+    }
+
+    gltfmodel_->translateToCoordinates(0.0, 0.0, 0.0);
+    gltfmodel_->fitToBoundingBox(1.0, 1.0, 1.0);
+    gltfmodel_->onInit(*program_);
 
     // Configure uniforms
-    mvpUniform_ = program_->uniformLocation("mvp");
-    colorUniform_ = program_->uniformLocation("color");
-    program_->setUniformValue(colorUniform_, QColor::fromHsv(0, 0, 255));
+    modelUniform_ = program_->uniformLocation("model");
+    viewUniform_ = program_->uniformLocation("view");
+    projectionUniform_ = program_->uniformLocation("projection");
 
-    // Create VAO object
-    vao_.create();
-    vao_.bind();
+    viewPosUniform_ = program_->uniformLocation("view_pos");
+    lightPosUniform_ = program_->uniformLocation("light_pos");
+    lightColorUniform_ = program_->uniformLocation("light_color");
 
-    // Create VBO
-    vbo_.create();
-    vbo_.bind();
-    vbo_.setUsagePattern(QOpenGLBuffer::StaticDraw);
-    vbo_.allocate(vertices.data(), static_cast<int>(vertices.size() * sizeof(GLfloat)));
-
-    // Create IBO
-    ibo_.create();
-    ibo_.bind();
-    ibo_.setUsagePattern(QOpenGLBuffer::StaticDraw);
-    ibo_.allocate(indices.data(), static_cast<int>(indices.size() * sizeof(GLuint)));
-
-    // Bind attributes
-    program_->enableAttributeArray(0);
-    program_->setAttributeBuffer(0, GL_FLOAT, 0, 2, static_cast<int>(7 * sizeof(GLfloat)));
-
-    program_->enableAttributeArray(1);
-    program_->setAttributeBuffer(1,
-                                 GL_FLOAT,
-                                 static_cast<int>(2 * sizeof(GLfloat)),
-                                 3,
-                                 static_cast<int>(7 * sizeof(GLfloat)));
-
-    program_->enableAttributeArray(2);
-    program_->setAttributeBuffer(2,
-                                 GL_FLOAT,
-                                 static_cast<int>(5 * sizeof(GLfloat)),
-                                 2,
-                                 static_cast<int>(7 * sizeof(GLfloat)));
-
-    // Release all
-    program_->release();
-
-    vao_.release();
-    vbo_.release();
-    ibo_.release();
+    program_->setUniformValue(lightColorUniform_, QVector3D(1.0f, 1.0f, 0.8f));
 
     // Start timer for animation (if needed)
     timer_.start();
@@ -109,38 +76,31 @@ void Window::onRender()
 {
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-    // Calculate MVP matrix
     model_.setToIdentity();
     model_.translate(0, 0, -1.5);
+    model_.rotate(90, 1, 0, 0);
+
     view_.setToIdentity();
-    const auto mvp = projection_ * view_ * model_;
 
     // Bind shader program
     program_->bind();
 
     // Update uniform values
-    program_->setUniformValue(mvpUniform_, mvp);
+    program_->setUniformValue(modelUniform_, model_);
+    program_->setUniformValue(viewUniform_, view_);
+    program_->setUniformValue(projectionUniform_, projection_);
 
-    if (animated_ && сolorAnimated_) {
-        const float dt = timer_.restart() / 1000.0f;
-        hue_ = std::fmod(hue_ + dt * (60.0f / 360.0f), 1.0f);
-        program_->setUniformValue(colorUniform_, QColor::fromHsvF(hue_, 1.0, 1.0));
+    program_->setUniformValue(viewPosUniform_, view_.inverted().column(3).toVector3D());
+
+    if (animated_) {
+        const float absoluteTime = timer_.elapsed() / 1000.0f;
+        float lightXPos_ = std::sin(absoluteTime * 2.0f);
+        program_->setUniformValue(lightPosUniform_, QVector3D(lightXPos_, -0.5f, 0.0f));
     }
 
-    // Add textures
-    glActiveTexture(GL_TEXTURE0);
-    texture_->bind();
-
-    // Bind VAO
-    vao_.bind();
-
-    // Draw
-    glDrawElements(GL_TRIANGLES, 3, GL_UNSIGNED_INT, nullptr);
-
-    // Release all
-    vao_.release();
     program_->release();
-    texture_->release();
+
+    gltfmodel_->onRender(*program_);
 
     if (animated_)
         update();
