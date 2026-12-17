@@ -2,7 +2,7 @@
 
 #include "gltfloader_global.h"
 #include "gltfmodel.h"
-#include <tinygltf/tiny_gltf.h>
+#include <tiny_gltf.h>
 
 class GLTFLOADER_EXPORT GltfLoader
 {
