@@ -2,8 +2,10 @@
     <qresource prefix="/">
         <file>shaders/template.fs</file>
         <file>shaders/template.vs</file>
-        <file>models/christmas_village.glb</file>
+        <file>shaders/post.vs</file>
+        <file>shaders/ssao.fs</file>
+        <file>shaders/blur.fs</file>
+        <file>shaders/composite.fs</file>
         <file>models/coliseum.glb</file>
-        <file>models/portal_gun.glb</file>
     </qresource>
 </RCC>

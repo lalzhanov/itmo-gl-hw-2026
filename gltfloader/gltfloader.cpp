@@ -124,6 +124,7 @@ void GltfLoader::loadMeshPrimitive(const tinygltf::Primitive& primitive, QMatrix
         for (size_t i = 0; i < accessor.count; ++i) {
             indices[i] += vertexCount_;
         }
+        break;
     }
     case TINYGLTF_COMPONENT_TYPE_INT:
     case TINYGLTF_COMPONENT_TYPE_UNSIGNED_INT: {

@@ -15,22 +15,27 @@ set(PROJECT_SOURCES
         main.cpp
         window.cpp
         window.h
-        textures/cat.jpg
 )
+
+add_subdirectory(gltfloader)
 
 add_executable(itmo-gl-hw-2026
     ${PROJECT_SOURCES}
 
-    models/christmas_village.glb
     models/coliseum.glb
-    models/portal_gun.glb
-
-    shaders/template.fs
-    shaders/template.vs
 
     resources.qrc
+    shaders/template.fs
+    shaders/template.vs
+    shaders/post.vs
+    shaders/ssao.fs
+    shaders/blur.fs
+    shaders/composite.fs
     openglwidget.h openglwidget.cpp
 )
 
-add_subdirectory(gltfloader)
-target_link_libraries(itmo-gl-hw-2026 PRIVATE Qt${QT_VERSION_MAJOR}::Widgets Qt${QT_VERSION_MAJOR}::OpenGLWidgets gltfloader)
+target_link_libraries(itmo-gl-hw-2026 PRIVATE
+    Qt${QT_VERSION_MAJOR}::Widgets
+    Qt${QT_VERSION_MAJOR}::OpenGLWidgets
+    gltfloader
+)
